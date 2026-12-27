@@ -7,9 +7,31 @@ import uuid
 
 router = APIRouter()
 
-# Store order confirmations
+# Store order confirmations and orders
 confirmations = {}
 orders = {}
+
+
+def update_order_status(order):
+    """Update order status based on elapsed time."""
+
+    if order["status"] == "Cancelled":
+        return
+
+    elapsed = (
+        datetime.now(timezone.utc) - order["created_at"]
+    ).total_seconds()
+
+    if elapsed < 10:
+        order["status"] = "PLACED"
+    elif elapsed < 20:
+        order["status"] = "ACCEPTED"
+    elif elapsed < 30:
+        order["status"] = "PREPARING"
+    elif elapsed < 40:
+        order["status"] = "OUT_FOR_DELIVERY"
+    else:
+        order["status"] = "DELIVERED"
 
 
 @router.post("/orders/preview")
@@ -70,7 +92,6 @@ def preview_order(token: str = Depends(get_current_token)):
         )
 
     confirmation_id = str(uuid.uuid4())
-
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
 
     confirmations[confirmation_id] = {
@@ -193,27 +214,7 @@ def track_order(
             detail="You cannot track this order"
         )
 
-    # Automatic time-based order lifecycle simulator
-    if order["status"] != "Cancelled":
-
-        elapsed = (
-            datetime.now(timezone.utc) - order["created_at"]
-        ).total_seconds()
-
-        if elapsed < 10:
-            order["status"] = "PLACED"
-
-        elif elapsed < 20:
-            order["status"] = "ACCEPTED"
-
-        elif elapsed < 30:
-            order["status"] = "PREPARING"
-
-        elif elapsed < 40:
-            order["status"] = "OUT_FOR_DELIVERY"
-
-        else:
-            order["status"] = "DELIVERED"
+    update_order_status(order)
 
     return {
         "order_id": order_id,
@@ -242,10 +243,18 @@ def cancel_order(
             detail="You cannot cancel this order"
         )
 
+    update_order_status(order)
+
     if order["status"] == "Cancelled":
         raise HTTPException(
             status_code=400,
             detail="Order already cancelled"
+        )
+
+    if order["status"] == "DELIVERED":
+        raise HTTPException(
+            status_code=400,
+            detail="Delivered orders cannot be cancelled"
         )
 
     order["status"] = "Cancelled"
@@ -253,5 +262,5 @@ def cancel_order(
     return {
         "message": "Order cancelled successfully",
         "order_id": order_id,
-        "status": order["status"]
+        "status": "Cancelled"
     }
