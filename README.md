@@ -1,70 +1,133 @@
-# Twiggy Genie 🍔
 
-**AI-Powered Food Ordering Assistant using MCP**
+# 🍔 Twiggy Genie
+
+**AI-Powered Food Ordering Assistant using Model Context Protocol (MCP)**
 
 ## 1. Project Overview
 
-Twiggy Genie is an AI-powered food ordering application that helps users discover restaurants, explore menus, manage carts, preview orders, place orders, and track or cancel orders.
+Twiggy Genie is a food ordering application designed to simplify the restaurant discovery and food ordering process.
 
-The project uses FastAPI for backend APIs and Model Context Protocol (MCP) to expose food-ordering tools.
+It allows users to search restaurants, explore menus, apply food preferences, manage shopping carts, preview orders, place orders, and track order status.
+
+The application uses **FastAPI** for backend APIs, **MCP (Model Context Protocol)** for exposing food-ordering tools, and HTML, CSS, and JavaScript for the frontend.
 
 ## 2. Key Features
 
-- Search restaurants by city and cuisine.
-- Explore restaurant menus.
+- Search restaurants by city.
+- Explore restaurant menus and dishes.
+- Support Vegetarian, Non-Vegetarian, Jain, and Eggetarian preferences.
 - Add dishes to cart.
 - View and remove cart items.
-- Apply diet and allergen restrictions.
+- Apply allergen restrictions.
 - Validate cart budget.
 - Preview orders before confirmation.
-- Place orders with confirmation.
+- Require additional confirmation for orders above ₹2,000.
+- Place orders after preview confirmation.
 - Track order status.
-- Cancel orders.
-- Separate user authentication using tokens.
+- Prevent cancellation of delivered orders.
+- Token-based user authentication.
+- Display tool activity in the frontend.
 
-## 3. Technologies Used
+## 3. Dataset
 
-- Python
-- FastAPI
-- MCP (Model Context Protocol)
-- HTML
-- CSS
-- JavaScript
-- JSON
+The project includes a food-ordering dataset containing:
 
-## 4. Project Structure
+- 120 restaurants.
+- 3,000 dishes.
+- Restaurant and dish information across multiple Indian cities.
+- Different cuisines and food preferences.
+
+## 4. Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python | Backend development |
+| FastAPI | REST API development |
+| MCP | Food-ordering tool integration |
+| HTML | Frontend structure |
+| CSS | Frontend styling |
+| JavaScript | Frontend functionality |
+| JSON | Dataset and data storage |
+| Git & GitHub | Version control |
+| Render | Application deployment |
+
+## 5. Project Structure
 
 ```text
+twiggy-genie/
+│
 ├── app/
 │   ├── api/
 │   │   ├── auth.py
 │   │   └── profile.py
+│   │
 │   ├── mcp/
 │   │   └── server.py
+│   │
 │   ├── models/
 │   │   └── profile.py
+│   │
 │   ├── main.py
 │   ├── cart.py
 │   └── orders.py
 │
 ├── data/
+│   ├── dishes.csv
+│   ├── dishes.json
+│   ├── intents.json
+│   ├── restaurants.csv
+│   └── restaurants.json
+│
 ├── frontend/
 │   └── index.html
+│
+├── test_lifecycle.py
 ├── test_mcp.py
 ├── requirements.txt
+├── .python-version
 ├── .gitignore
 └── README.md
 ```
 
-## 5. Installation and Setup
+## 6. Installation and Setup
 
-### Step 1: Activate Virtual Environment
+### Prerequisites
+
+- Python 3.13 or compatible version.
+- Git.
+- A code editor such as Visual Studio Code.
+
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/GollakotiJyothi/twiggy-genie.git
+```
+
+```bash
+cd twiggy-genie
+```
+
+### Step 2: Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+### Step 3: Activate the Virtual Environment
+
+Windows:
 
 ```bash
 venv\Scripts\activate
 ```
 
-### Step 2: Start FastAPI Backend
+### Step 4: Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### Step 5: Start the FastAPI Backend
 
 ```bash
 uvicorn app.main:app --reload
@@ -72,15 +135,15 @@ uvicorn app.main:app --reload
 
 Backend URL:
 
-`http://127.0.0.1:8000`
+http://127.0.0.1:8000
 
 API Documentation:
 
-`http://127.0.0.1:8000/docs`
+http://127.0.0.1:8000/docs
 
-### Step 3: Start MCP Server
+### Step 6: Start the MCP Server
 
-Open another terminal:
+Open another terminal, activate the virtual environment, and run:
 
 ```bash
 python -m app.mcp.server
@@ -88,56 +151,143 @@ python -m app.mcp.server
 
 MCP Server URL:
 
-`http://127.0.0.1:8001/mcp`
+http://127.0.0.1:8001/mcp
 
-### Step 4: Start Frontend
+### Step 7: Open the Frontend
 
-Open another terminal:
+The FastAPI application serves the frontend at:
+
+http://127.0.0.1:8000/
+
+Alternatively, open another terminal and run:
 
 ```bash
 python -m http.server 5500 --directory frontend
 ```
 
-Open in browser:
+Then open:
 
-`http://127.0.0.1:5500`
+http://127.0.0.1:5500
 
-## 6. MCP Tools
+## 7. MCP Tools
 
-The MCP server exposes the following eight tools:
+The project provides eight food-ordering tools:
 
-1. `search_restaurants`
-2. `get_menu`
-3. `add_to_cart`
-4. `view_cart`
-5. `preview_order`
-6. `place_order`
-7. `track_order`
-8. `cancel_order`
+1. `search_restaurants` – Search for restaurants.
+2. `get_menu` – Retrieve restaurant menus.
+3. `add_to_cart` – Add dishes to the cart.
+4. `view_cart` – View cart items and totals.
+5. `preview_order` – Preview an order before confirmation.
+6. `place_order` – Place a confirmed order.
+7. `track_order` – Track order status.
+8. `cancel_order` – Cancel eligible orders.
 
-## 7. Authentication
+## 8. Authentication and Security
 
-The application uses token-based authentication. Protected API requests require a valid Bearer token.
+The application uses token-based authentication.
 
-## 8. Order Workflow
+- Protected API requests require a valid Bearer token.
+- User profiles contain food preferences, allergens, city, and budget.
+- Dish selection is validated against the user's diet preference.
+- Allergen restrictions are checked before adding dishes.
+- Cart totals are validated against the user's budget.
+- Orders above ₹2,000 require additional confirmation.
+- Delivered orders cannot be cancelled.
 
-1. Search for restaurants.
-2. Explore the menu.
-3. Add dishes to cart.
-4. Preview the order.
-5. Confirm and place the order.
-6. Track or cancel the order.
+## 9. Order Workflow
 
-## 9. Testing
+The application follows this ordering process:
 
-Run the MCP connection test:
+1. Select a food preference.
+2. Search for restaurants.
+3. Select a restaurant.
+4. Explore available dishes.
+5. Add dishes to the cart.
+6. View the cart.
+7. Preview the order.
+8. Confirm and place the order.
+9. Track the order status.
+10. Cancel the order if cancellation is permitted.
+
+### Order Lifecycle
+
+```text
+PLACED
+   |
+   v
+ACCEPTED
+   |
+   v
+PREPARING
+   |
+   v
+OUT_FOR_DELIVERY
+   |
+   v
+DELIVERED
+```
+
+Delivered orders cannot be cancelled.
+
+## 10. Testing
+
+The following application features were tested:
+
+| Test Case | Result |
+|---|---|
+| Token creation with Non-Veg preference | Passed |
+| User profile authentication | Passed |
+| Add Non-Veg dish to cart | Passed |
+| View cart | Passed |
+| Preview order | Passed |
+| Place order | Passed |
+| Track order | Passed |
+| Cart cleared after order placement | Passed |
+| Delivered order cancellation blocked | Passed |
+| Allergen restriction | Passed |
+| Diet preference restriction | Passed |
+| Budget validation | Passed |
+| High-value order confirmation | Passed |
+
+### Live Application Testing
+
+The deployed application was tested with the following workflow:
+
+- Selected Non-Vegetarian food preference.
+- Added Hyderabadi Chicken Biryani (Large) to the cart.
+- Successfully placed an order worth ₹286.
+- Tracked the order through its delivery lifecycle.
+- Verified that cancellation was rejected after delivery.
+
+### Run MCP Connection Test
 
 ```bash
 python test_mcp.py
 ```
 
-The test verifies that the MCP server is accessible and lists its available tools.
+This test checks MCP server connectivity and lists the available tools.
 
-## 10. Project Goal
+## 11. Live Deployment
 
-The goal of Twiggy Genie is to demonstrate how food ordering workflows can be organized using FastAPI, authentication, and MCP tools.
+**Live Application:**
+
+https://twiggy-genie-3tum.onrender.com/
+
+**GitHub Repository:**
+
+https://github.com/GollakotiJyothi/twiggy-genie
+
+## 12. Future Enhancements
+
+- Improve natural-language food ordering.
+- Add real-time order tracking.
+- Integrate restaurant distance and delivery-time calculations.
+- Improve multi-turn conversational ordering.
+- Add persistent user and order storage.
+- Expand automated end-to-end evaluation.
+
+## 13. Project Goal
+
+Twiggy Genie demonstrates how modern backend APIs and Model Context Protocol can be used to organize food discovery and ordering workflows.
+
+The project focuses on authentication, food preference validation, cart management, order confirmation, and order tracking.
