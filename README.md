@@ -35,12 +35,14 @@ The project uses FastAPI for backend APIs and Model Context Protocol (MCP) to ex
 ## 4. Project Structure
 
 ```text
-twiggy-genie/
-│
 ├── app/
 │   ├── api/
+│   │   ├── auth.py
+│   │   └── profile.py
 │   ├── mcp/
+│   │   └── server.py
 │   ├── models/
+│   │   └── profile.py
 │   ├── main.py
 │   ├── cart.py
 │   └── orders.py
@@ -48,9 +50,9 @@ twiggy-genie/
 ├── data/
 ├── frontend/
 │   └── index.html
-│
-├── venv/
 ├── test_mcp.py
+├── requirements.txt
+├── .gitignore
 └── README.md
 ```
 
