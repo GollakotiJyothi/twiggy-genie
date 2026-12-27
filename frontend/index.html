@@ -7,9 +7,7 @@
 <title>Twiggy Genie - Food Assistant</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -48,9 +46,7 @@ header {
     flex-direction: column;
 }
 
-.side {
-    flex: 1;
-}
+.side { flex: 1; }
 
 .messages {
     flex: 1;
@@ -87,15 +83,13 @@ header {
     margin: 5px 0;
 }
 
-input, button {
+input, button, select {
     padding: 12px;
     border-radius: 8px;
     border: 1px solid #ddd;
 }
 
-input {
-    width: 75%;
-}
+input { width: 75%; }
 
 button {
     background: #fc6b35;
@@ -104,27 +98,21 @@ button {
     cursor: pointer;
 }
 
-button:hover {
-    opacity: 0.9;
-}
+button:hover { opacity: 0.9; }
 
 .add-btn, .remove-btn {
     width: auto;
     margin: 5px;
 }
 
-.remove-btn {
-    background: #dc3545;
-}
+.remove-btn { background: #dc3545; }
 
 .order-btn {
     width: 100%;
     margin-top: 12px;
 }
 
-.secondary-btn {
-    margin: 5px;
-}
+.secondary-btn { margin: 5px; }
 
 #tools {
     font-size: 13px;
@@ -138,9 +126,7 @@ button:hover {
     border-top: 1px solid #ddd;
 }
 
-#orderPreview {
-    margin-top: 15px;
-}
+#orderPreview { margin-top: 15px; }
 
 #orderStatus {
     margin-top: 12px;
@@ -148,18 +134,18 @@ button:hover {
     overflow-wrap: anywhere;
 }
 
+.preference { margin-bottom: 15px; }
+
+.preference select {
+    margin-left: 8px;
+    background: white;
+}
+
 @media(max-width: 700px) {
-    .container {
-        display: block;
-    }
-
-    .side {
-        margin-top: 15px;
-    }
-
-    input {
-        width: 70%;
-    }
+    .container { display: block; }
+    .side { margin-top: 15px; }
+    input { width: 70%; }
+    .preference select { margin: 8px 0; }
 }
 </style>
 </head>
@@ -170,65 +156,56 @@ button:hover {
 
 <div class="container">
 
-    <section class="chat">
+<section class="chat">
 
-        <h2>Your Food Assistant</h2>
+<h2>Your Food Assistant</h2>
 
-        <div class="messages" id="messages">
-
-            <div class="msg">
-                Hello! Welcome to Twiggy Genie.
-                Tell me your city to find restaurants.
-            </div>
-
-        </div>
-
-        <div>
-            <input
-                id="query"
-                placeholder="Find restaurants in Hyderabad"
-            >
-
-            <button onclick="sendMessage()">Send</button>
-        </div>
-
-    </section>
-
-
-    <aside class="side">
-
-        <h3>🛒 Your Cart</h3>
-
-        <div id="cart">
-            Your cart is empty.
-        </div>
-
-        <button class="order-btn" onclick="previewOrder()">
-            Preview Order
-        </button>
-
-        <div id="orderPreview"></div>
-
-        <div id="orderStatus"></div>
-
-        <hr>
-
-        <h3>⚙️ Tool Activity</h3>
-
-        <div id="tools">
-            Waiting for your request...
-        </div>
-
-    </aside>
-
+<div class="preference">
+    <label for="diet"><b>Select Your Food Preference:</b></label>
+    <select id="diet">
+        <option value="veg">Vegetarian</option>
+        <option value="nonveg">Non-Vegetarian</option>
+        <option value="jain">Jain</option>
+        <option value="eggetarian">Eggetarian</option>
+    </select>
 </div>
 
+<div class="messages" id="messages">
+    <div class="msg">
+        Hello! Welcome to Twiggy Genie.
+        Tell me your city to find restaurants.
+    </div>
+</div>
+
+<div>
+    <input id="query" placeholder="Find restaurants in Hyderabad">
+    <button onclick="sendMessage()">Send</button>
+</div>
+
+</section>
+
+<aside class="side">
+
+<h3>🛒 Your Cart</h3>
+
+<div id="cart">Your cart is empty.</div>
+
+<button class="order-btn" onclick="previewOrder()">
+    Preview Order
+</button>
+
+<div id="orderPreview"></div>
+<div id="orderStatus"></div>
+
+<hr>
+
+<h3>⚙️ Tool Activity</h3>
+<div id="tools">Waiting for your request...</div>
+
+</aside>
+</div>
 
 <script>
-
-// ======================================
-// CONFIGURATION
-// ======================================
 
 const API = "";
 
@@ -237,52 +214,40 @@ const tools = document.getElementById("tools");
 const cartDiv = document.getElementById("cart");
 
 let token = "";
-
+let tokenDiet = "";
 let currentConfirmationId = "";
 let currentOrderId = "";
 
 
-// ======================================
 // DISPLAY CHAT MESSAGE
-// ======================================
 
 function addMessage(text, type = "msg") {
-
     const div = document.createElement("div");
-
     div.className = "msg " + type;
-
     div.textContent = text;
-
     messages.appendChild(div);
-
     messages.scrollTop = messages.scrollHeight;
 }
 
 
-// ======================================
-// CREATE AUTHENTICATION TOKEN
-// ======================================
+// CREATE TOKEN USING SELECTED DIET
 
 async function createToken(city = "Hyderabad") {
 
-    const response = await fetch(
-        API + "/api/eval/token",
-        {
-            method: "POST",
+    const selectedDiet = document.getElementById("diet").value;
 
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                diet: "veg",
-                allergens: [],
-                city: city,
-                budget: 500
-            })
-        }
-    );
+    const response = await fetch(API + "/api/eval/token", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            diet: selectedDiet,
+            allergens: [],
+            city: city,
+            budget: 500
+        })
+    });
 
     const data = await response.json();
 
@@ -291,18 +256,21 @@ async function createToken(city = "Hyderabad") {
     }
 
     token = data.token;
+    tokenDiet = selectedDiet;
+
+    console.log("New token created for diet:", tokenDiet);
 
     return token;
 }
 
 
-// ======================================
-// ENSURE TOKEN EXISTS
-// ======================================
+// CHECK TOKEN AND DIET
 
 async function ensureToken() {
 
-    if (!token) {
+    const selectedDiet = document.getElementById("diet").value;
+
+    if (!token || tokenDiet !== selectedDiet) {
         await createToken();
     }
 
@@ -310,26 +278,19 @@ async function ensureToken() {
 }
 
 
-// ======================================
 // SEARCH RESTAURANTS
-// ======================================
 
 async function sendMessage() {
 
     const input = document.getElementById("query");
-
     const query = input.value.trim();
 
-    if (!query) {
-        return;
-    }
+    if (!query) return;
 
     addMessage(query, "user");
-
     input.value = "";
 
     const match = query.match(/(?:in|at)\s+([a-zA-Z ]+)/i);
-
     const city = match ? match[1].trim() : "Hyderabad";
 
     await searchRestaurants(city);
@@ -340,13 +301,10 @@ async function searchRestaurants(city) {
 
     tools.textContent = "Calling search_restaurants...";
 
-    addMessage("Searching restaurants in " + city + "...");
-
     try {
 
         const response = await fetch(
-            API + "/search/restaurants?city=" +
-            encodeURIComponent(city)
+            API + "/search/restaurants?city=" + encodeURIComponent(city)
         );
 
         const data = await response.json();
@@ -360,49 +318,32 @@ async function searchRestaurants(city) {
         tools.textContent = "Completed: search_restaurants";
 
         if (list.length === 0) {
-
             addMessage("No restaurants found in " + city);
-
             return;
         }
 
-        addMessage(
-            "Found " + list.length +
-            " restaurants. Select one:"
-        );
+        addMessage("Found " + list.length + " restaurants. Select one:");
 
         list.forEach(r => {
 
             const btn = document.createElement("button");
-
             btn.className = "restaurant-btn";
-
-            btn.textContent =
-                (r.name || r.id) +
-                " — " +
-                (r.cuisine || "Restaurant");
-
+            btn.textContent = (r.name || r.id) + " — " + (r.cuisine || "Restaurant");
             btn.onclick = () => getMenu(r.id);
 
             messages.appendChild(btn);
-
         });
 
         messages.scrollTop = messages.scrollHeight;
 
     } catch (error) {
-
         tools.textContent = "Error: " + error.message;
-
         addMessage("Restaurant search failed: " + error.message);
-
     }
 }
 
 
-// ======================================
-// GET RESTAURANT MENU
-// ======================================
+// GET MENU BASED ON SELECTED DIET
 
 async function getMenu(restaurantId) {
 
@@ -410,10 +351,13 @@ async function getMenu(restaurantId) {
 
     try {
 
+        const selectedDiet = document.getElementById("diet").value;
+
         const response = await fetch(
             API + "/restaurants/" +
             encodeURIComponent(restaurantId) +
-            "/menu"
+            "/menu/filter?diet=" +
+            encodeURIComponent(selectedDiet)
         );
 
         const data = await response.json();
@@ -424,68 +368,54 @@ async function getMenu(restaurantId) {
 
         tools.textContent = "Completed: get_menu";
 
-        addMessage("Menu of " + data.restaurant + ":");
+        addMessage(
+            "Showing " + selectedDiet +
+            " dishes at " + data.restaurant + ":"
+        );
+
+        if (!data.menu || data.menu.length === 0) {
+            addMessage("No dishes available for this food preference.");
+            return;
+        }
 
         data.menu.forEach(d => {
 
             const div = document.createElement("div");
-
             div.className = "item";
 
-            const name = d.name || d.dish_name || d.id;
-
-            const price = d.price ?? d.price_inr;
-
-            const dishText = document.createElement("div");
-
-            dishText.textContent =
-                name + " — ₹" + (price ?? "Unavailable");
-
-            div.appendChild(dishText);
+            const name = document.createElement("div");
+            name.textContent = (d.name || d.dish_name || d.id) +
+                " — ₹" + (d.price ?? d.price_inr ?? "Unavailable");
 
             const qty = document.createElement("input");
-
             qty.type = "number";
-
             qty.min = "1";
-
             qty.step = "1";
-
             qty.value = "1";
-
             qty.style.width = "65px";
 
             const btn = document.createElement("button");
-
             btn.className = "add-btn";
-
             btn.textContent = "Add to Cart";
-
             btn.onclick = () => addToCart(d.id, qty.value);
 
+            div.appendChild(name);
             div.appendChild(qty);
-
             div.appendChild(btn);
 
             messages.appendChild(div);
-
         });
 
         messages.scrollTop = messages.scrollHeight;
 
     } catch (error) {
-
         tools.textContent = "Error: " + error.message;
-
         addMessage("Could not load menu: " + error.message);
-
     }
 }
 
 
-// ======================================
-// ADD ITEM TO CART
-// ======================================
+// ADD TO CART
 
 async function addToCart(dishId, quantity) {
 
@@ -510,7 +440,6 @@ async function addToCart(dishId, quantity) {
             API + "/api/cart/add?" + params.toString(),
             {
                 method: "POST",
-
                 headers: {
                     "Authorization": "Bearer " + token
                 }
@@ -524,24 +453,18 @@ async function addToCart(dishId, quantity) {
         }
 
         tools.textContent = "Completed: add_to_cart";
-
         addMessage("Item added to cart successfully!");
 
         await viewCart();
 
     } catch (error) {
-
         tools.textContent = "Error: " + error.message;
-
         addMessage("Could not add item: " + error.message);
-
     }
 }
 
 
-// ======================================
 // VIEW CART
-// ======================================
 
 async function viewCart() {
 
@@ -551,14 +474,11 @@ async function viewCart() {
 
         tools.textContent = "Calling view_cart...";
 
-        const response = await fetch(
-            API + "/api/cart",
-            {
-                headers: {
-                    "Authorization": "Bearer " + token
-                }
+        const response = await fetch(API + "/api/cart", {
+            headers: {
+                "Authorization": "Bearer " + token
             }
-        );
+        });
 
         const data = await response.json();
 
@@ -569,80 +489,59 @@ async function viewCart() {
         cartDiv.replaceChildren();
 
         if (!data.cart || data.cart.length === 0) {
-
             cartDiv.textContent = "Your cart is empty.";
-
             tools.textContent = "Completed: view_cart";
-
             return;
         }
 
         data.cart.forEach(item => {
 
             const div = document.createElement("div");
-
             div.className = "item";
 
-            div.appendChild(
-                document.createTextNode(
-                    item.dish_name +
-                    " × " + item.quantity +
-                    " = ₹" + item.item_total
-                )
-            );
+            div.appendChild(document.createTextNode(
+                item.dish_name + " × " + item.quantity +
+                " = ₹" + item.item_total
+            ));
 
             const remove = document.createElement("button");
-
             remove.className = "remove-btn";
-
             remove.textContent = "Remove";
-
             remove.onclick = () => removeFromCart(item.dish_id);
 
             div.appendChild(document.createElement("br"));
-
             div.appendChild(remove);
-
             cartDiv.appendChild(div);
-
         });
 
         const total = document.createElement("div");
-
         total.className = "total";
-
         total.textContent = "Total: ₹" + data.total_price;
-
         cartDiv.appendChild(total);
 
         tools.textContent = "Completed: view_cart";
 
     } catch (error) {
-
         cartDiv.textContent = error.message;
-
         tools.textContent = "Error: " + error.message;
-
     }
 }
 
 
-// ======================================
-// REMOVE ITEM FROM CART
-// ======================================
+// REMOVE ITEM
 
 async function removeFromCart(dishId) {
 
     try {
 
+        await ensureToken();
+
         tools.textContent = "Calling remove_from_cart...";
 
         const response = await fetch(
-            API + "/api/cart/" +
-            encodeURIComponent(dishId),
+            API + "/api/cart/" + encodeURIComponent(dishId),
             {
                 method: "DELETE",
-
                 headers: {
                     "Authorization": "Bearer " + token
                 }
@@ -656,24 +555,18 @@ async function removeFromCart(dishId) {
         }
 
         tools.textContent = "Completed: remove_from_cart";
-
         addMessage("Item removed from cart.");
 
         await viewCart();
 
     } catch (error) {
-
         tools.textContent = "Error: " + error.message;
-
         addMessage("Could not remove item: " + error.message);
-
     }
 }
 
 
-// ======================================
 // PREVIEW ORDER
-// ======================================
 
 async function previewOrder() {
 
@@ -682,19 +575,14 @@ async function previewOrder() {
         await ensureToken();
 
         tools.textContent = "Calling preview_order...";
-
         document.getElementById("orderStatus").textContent = "";
 
-        const response = await fetch(
-            API + "/api/orders/preview",
-            {
-                method: "POST",
-
-                headers: {
-                    "Authorization": "Bearer " + token
-                }
+        const response = await fetch(API + "/api/orders/preview", {
+            method: "POST",
+            headers: {
+                "Authorization": "Bearer " + token
             }
-        );
+        });
 
         const data = await response.json();
 
@@ -705,42 +593,27 @@ async function previewOrder() {
         currentConfirmationId = data.confirmation_id;
 
         const preview = document.getElementById("orderPreview");
-
         preview.replaceChildren();
 
         const heading = document.createElement("h3");
-
         heading.textContent = "Order Preview";
-
         preview.appendChild(heading);
 
         data.items.forEach(item => {
-
             const div = document.createElement("div");
-
             div.className = "item";
-
-            div.textContent =
-                item.dish_name +
-                " × " + item.quantity +
-                " = ₹" + item.item_total;
-
+            div.textContent = item.dish_name + " × " +
+                item.quantity + " = ₹" + item.item_total;
             preview.appendChild(div);
-
         });
 
         const total = document.createElement("h3");
-
         total.textContent = "Total: ₹" + data.total_price;
-
         preview.appendChild(total);
 
         const confirmButton = document.createElement("button");
-
         confirmButton.textContent = "Confirm Order";
-
         confirmButton.onclick = placeOrder;
-
         preview.appendChild(confirmButton);
 
         tools.textContent = "Completed: preview_order";
@@ -751,19 +624,13 @@ async function previewOrder() {
     } catch (error) {
 
         currentConfirmationId = "";
-
         tools.textContent = "Error: " + error.message;
-
-        document.getElementById("orderStatus").textContent =
-            error.message;
-
+        document.getElementById("orderStatus").textContent = error.message;
     }
 }
 
 
-// ======================================
 // PLACE ORDER
-// ======================================
 
 async function placeOrder() {
 
@@ -775,24 +642,17 @@ async function placeOrder() {
 
         const preview = document.getElementById("orderPreview");
 
-        const totalMatch = preview.textContent.match(
-            /Total:\s*₹([\d.]+)/
-        );
-
+        const totalMatch = preview.textContent.match(/Total:\s*₹([\d.]+)/);
         const total = totalMatch ? Number(totalMatch[1]) : 0;
 
         let highValue = false;
 
         if (total > 2000) {
-
             highValue = window.confirm(
                 "Your order exceeds ₹2000. Do you want to confirm?"
             );
 
-            if (!highValue) {
-                return;
-            }
-
+            if (!highValue) return;
         }
 
         tools.textContent = "Calling place_order...";
@@ -806,7 +666,6 @@ async function placeOrder() {
             API + "/api/orders/place?" + params.toString(),
             {
                 method: "POST",
-
                 headers: {
                     "Authorization": "Bearer " + token
                 }
@@ -820,39 +679,29 @@ async function placeOrder() {
         }
 
         currentOrderId = data.order_id;
-
         currentConfirmationId = "";
 
         tools.textContent = "Completed: place_order";
 
         document.getElementById("orderStatus").textContent =
             "Order placed successfully! Order ID: " +
-            data.order_id +
-            " | Total: ₹" + data.total_price +
+            data.order_id + " | Total: ₹" + data.total_price +
             " | Status: " + data.status;
 
         preview.replaceChildren();
 
         const trackButton = document.createElement("button");
-
         trackButton.className = "secondary-btn";
-
         trackButton.textContent = "Track Order";
-
         trackButton.onclick = trackOrder;
 
         const cancelButton = document.createElement("button");
-
         cancelButton.className = "secondary-btn";
-
         cancelButton.style.background = "#dc3545";
-
         cancelButton.textContent = "Cancel Order";
-
         cancelButton.onclick = cancelOrder;
 
         preview.appendChild(trackButton);
-
         preview.appendChild(cancelButton);
 
         await viewCart();
@@ -860,17 +709,12 @@ async function placeOrder() {
     } catch (error) {
 
         tools.textContent = "Error: " + error.message;
-
-        document.getElementById("orderStatus").textContent =
-            error.message;
-
+        document.getElementById("orderStatus").textContent = error.message;
     }
 }
 
 
-// ======================================
 // TRACK ORDER
-// ======================================
 
 async function trackOrder() {
 
@@ -883,8 +727,7 @@ async function trackOrder() {
         tools.textContent = "Calling track_order...";
 
         const response = await fetch(
-            API + "/api/orders/track/" +
-            encodeURIComponent(currentOrderId),
+            API + "/api/orders/track/" + encodeURIComponent(currentOrderId),
             {
                 headers: {
                     "Authorization": "Bearer " + token
@@ -908,42 +751,31 @@ async function trackOrder() {
     } catch (error) {
 
         tools.textContent = "Error: " + error.message;
-
-        document.getElementById("orderStatus").textContent =
-            error.message;
-
+        document.getElementById("orderStatus").textContent = error.message;
     }
 }
 
 
-// ======================================
 // CANCEL ORDER
-// ======================================
 
 async function cancelOrder() {
 
-    if (!currentOrderId) {
-        return;
-    }
+    if (!currentOrderId) return;
 
     const accepted = window.confirm(
         "Are you sure you want to cancel this order?"
     );
 
-    if (!accepted) {
-        return;
-    }
+    if (!accepted) return;
 
     try {
 
         tools.textContent = "Calling cancel_order...";
 
         const response = await fetch(
-            API + "/api/orders/cancel/" +
-            encodeURIComponent(currentOrderId),
+            API + "/api/orders/cancel/" + encodeURIComponent(currentOrderId),
             {
                 method: "POST",
-
                 headers: {
                     "Authorization": "Bearer " + token
                 }
@@ -959,34 +791,40 @@ async function cancelOrder() {
         tools.textContent = "Completed: cancel_order";
 
         document.getElementById("orderStatus").textContent =
-            "Order " + data.order_id +
-            " status: " + data.status;
+            "Order " + data.order_id + " status: " + data.status;
 
     } catch (error) {
 
         tools.textContent = "Error: " + error.message;
-
-        document.getElementById("orderStatus").textContent =
-            error.message;
-
+        document.getElementById("orderStatus").textContent = error.message;
     }
 }
 
 
-// ======================================
 // ENTER KEY SEARCH
-// ======================================
 
-document.getElementById("query").addEventListener(
-    "keydown",
-    function(event) {
-
-        if (event.key === "Enter") {
-            sendMessage();
-        }
-
+document.getElementById("query").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        sendMessage();
     }
-);
+});
+
+
+// DIET CHANGE HANDLER
+
+document.getElementById("diet").addEventListener("change", function() {
+
+    const selectedDiet = this.value;
+
+    addMessage(
+        "Food preference changed to " + selectedDiet +
+        ". A new profile token will be created when you add an item."
+    );
+
+    // Prevent old preview confirmation from being used
+    currentConfirmationId = "";
+
+});
 
 </script>
 
