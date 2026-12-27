@@ -1,0 +1,994 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Twiggy Genie - Food Assistant</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5f6fa;
+    color: #222;
+}
+
+header {
+    background: #fc6b35;
+    color: white;
+    padding: 18px 25px;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.container {
+    display: flex;
+    max-width: 1200px;
+    margin: 25px auto;
+    gap: 20px;
+    padding: 10px;
+}
+
+.chat, .side {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 12px #ddd;
+}
+
+.chat {
+    flex: 2;
+    min-height: 650px;
+    display: flex;
+    flex-direction: column;
+}
+
+.side {
+    flex: 1;
+}
+
+.messages {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 520px;
+    min-height: 350px;
+}
+
+.msg {
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    background: #f0f1f5;
+}
+
+.user {
+    background: #ffe4d8;
+    text-align: right;
+}
+
+.item {
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #eee;
+    border-radius: 8px;
+}
+
+.restaurant-btn {
+    width: 100%;
+    text-align: left;
+    background: #fff5ef;
+    color: #333;
+    border: 1px solid #ffd2bd;
+    margin: 5px 0;
+}
+
+input, button {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+
+input {
+    width: 75%;
+}
+
+button {
+    background: #fc6b35;
+    color: white;
+    border: 0;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+.add-btn, .remove-btn {
+    width: auto;
+    margin: 5px;
+}
+
+.remove-btn {
+    background: #dc3545;
+}
+
+.order-btn {
+    width: 100%;
+    margin-top: 12px;
+}
+
+.secondary-btn {
+    margin: 5px;
+}
+
+#tools {
+    font-size: 13px;
+    color: #555;
+    word-break: break-word;
+}
+
+.total {
+    font-weight: bold;
+    padding: 12px 0;
+    border-top: 1px solid #ddd;
+}
+
+#orderPreview {
+    margin-top: 15px;
+}
+
+#orderStatus {
+    margin-top: 12px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+@media(max-width: 700px) {
+    .container {
+        display: block;
+    }
+
+    .side {
+        margin-top: 15px;
+    }
+
+    input {
+        width: 70%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>🍽️ Twiggy Genie</header>
+
+<div class="container">
+
+    <section class="chat">
+
+        <h2>Your Food Assistant</h2>
+
+        <div class="messages" id="messages">
+
+            <div class="msg">
+                Hello! Welcome to Twiggy Genie.
+                Tell me your city to find restaurants.
+            </div>
+
+        </div>
+
+        <div>
+            <input
+                id="query"
+                placeholder="Find restaurants in Hyderabad"
+            >
+
+            <button onclick="sendMessage()">Send</button>
+        </div>
+
+    </section>
+
+
+    <aside class="side">
+
+        <h3>🛒 Your Cart</h3>
+
+        <div id="cart">
+            Your cart is empty.
+        </div>
+
+        <button class="order-btn" onclick="previewOrder()">
+            Preview Order
+        </button>
+
+        <div id="orderPreview"></div>
+
+        <div id="orderStatus"></div>
+
+        <hr>
+
+        <h3>⚙️ Tool Activity</h3>
+
+        <div id="tools">
+            Waiting for your request...
+        </div>
+
+    </aside>
+
+</div>
+
+
+<script>
+
+// ======================================
+// CONFIGURATION
+// ======================================
+
+const API = "http://127.0.0.1:8000";
+
+const messages = document.getElementById("messages");
+const tools = document.getElementById("tools");
+const cartDiv = document.getElementById("cart");
+
+let token = "";
+
+let currentConfirmationId = "";
+let currentOrderId = "";
+
+
+// ======================================
+// DISPLAY CHAT MESSAGE
+// ======================================
+
+function addMessage(text, type = "msg") {
+
+    const div = document.createElement("div");
+
+    div.className = "msg " + type;
+
+    div.textContent = text;
+
+    messages.appendChild(div);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+
+// ======================================
+// CREATE AUTHENTICATION TOKEN
+// ======================================
+
+async function createToken(city = "Hyderabad") {
+
+    const response = await fetch(
+        API + "/api/eval/token",
+        {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                diet: "veg",
+                allergens: [],
+                city: city,
+                budget: 500
+            })
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.detail || "Token creation failed");
+    }
+
+    token = data.token;
+
+    return token;
+}
+
+
+// ======================================
+// ENSURE TOKEN EXISTS
+// ======================================
+
+async function ensureToken() {
+
+    if (!token) {
+        await createToken();
+    }
+
+    return token;
+}
+
+
+// ======================================
+// SEARCH RESTAURANTS
+// ======================================
+
+async function sendMessage() {
+
+    const input = document.getElementById("query");
+
+    const query = input.value.trim();
+
+    if (!query) {
+        return;
+    }
+
+    addMessage(query, "user");
+
+    input.value = "";
+
+    const match = query.match(/(?:in|at)\s+([a-zA-Z ]+)/i);
+
+    const city = match ? match[1].trim() : "Hyderabad";
+
+    await searchRestaurants(city);
+}
+
+
+async function searchRestaurants(city) {
+
+    tools.textContent = "Calling search_restaurants...";
+
+    addMessage("Searching restaurants in " + city + "...");
+
+    try {
+
+        const response = await fetch(
+            API + "/search/restaurants?city=" +
+            encodeURIComponent(city)
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Restaurant search failed");
+        }
+
+        const list = data.restaurants || [];
+
+        tools.textContent = "Completed: search_restaurants";
+
+        if (list.length === 0) {
+
+            addMessage("No restaurants found in " + city);
+
+            return;
+        }
+
+        addMessage(
+            "Found " + list.length +
+            " restaurants. Select one:"
+        );
+
+        list.forEach(r => {
+
+            const btn = document.createElement("button");
+
+            btn.className = "restaurant-btn";
+
+            btn.textContent =
+                (r.name || r.id) +
+                " — " +
+                (r.cuisine || "Restaurant");
+
+            btn.onclick = () => getMenu(r.id);
+
+            messages.appendChild(btn);
+
+        });
+
+        messages.scrollTop = messages.scrollHeight;
+
+    } catch (error) {
+
+        tools.textContent = "Error: " + error.message;
+
+        addMessage("Restaurant search failed: " + error.message);
+
+    }
+}
+
+
+// ======================================
+// GET RESTAURANT MENU
+// ======================================
+
+async function getMenu(restaurantId) {
+
+    tools.textContent = "Calling get_menu...";
+
+    try {
+
+        const response = await fetch(
+            API + "/restaurants/" +
+            encodeURIComponent(restaurantId) +
+            "/menu"
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Menu loading failed");
+        }
+
+        tools.textContent = "Completed: get_menu";
+
+        addMessage("Menu of " + data.restaurant + ":");
+
+        data.menu.forEach(d => {
+
+            const div = document.createElement("div");
+
+            div.className = "item";
+
+            const name = d.name || d.dish_name || d.id;
+
+            const price = d.price ?? d.price_inr;
+
+            const dishText = document.createElement("div");
+
+            dishText.textContent =
+                name + " — ₹" + (price ?? "Unavailable");
+
+            div.appendChild(dishText);
+
+            const qty = document.createElement("input");
+
+            qty.type = "number";
+
+            qty.min = "1";
+
+            qty.step = "1";
+
+            qty.value = "1";
+
+            qty.style.width = "65px";
+
+            const btn = document.createElement("button");
+
+            btn.className = "add-btn";
+
+            btn.textContent = "Add to Cart";
+
+            btn.onclick = () => addToCart(d.id, qty.value);
+
+            div.appendChild(qty);
+
+            div.appendChild(btn);
+
+            messages.appendChild(div);
+
+        });
+
+        messages.scrollTop = messages.scrollHeight;
+
+    } catch (error) {
+
+        tools.textContent = "Error: " + error.message;
+
+        addMessage("Could not load menu: " + error.message);
+
+    }
+}
+
+
+// ======================================
+// ADD ITEM TO CART
+// ======================================
+
+async function addToCart(dishId, quantity) {
+
+    try {
+
+        const qty = Number(quantity);
+
+        if (!Number.isInteger(qty) || qty <= 0) {
+            throw new Error("Enter a valid quantity");
+        }
+
+        await ensureToken();
+
+        tools.textContent = "Calling add_to_cart...";
+
+        const params = new URLSearchParams({
+            dish_id: dishId,
+            quantity: qty
+        });
+
+        const response = await fetch(
+            API + "/api/cart/add?" + params.toString(),
+            {
+                method: "POST",
+
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Add to cart failed");
+        }
+
+        tools.textContent = "Completed: add_to_cart";
+
+        addMessage("Item added to cart successfully!");
+
+        await viewCart();
+
+    } catch (error) {
+
+        tools.textContent = "Error: " + error.message;
+
+        addMessage("Could not add item: " + error.message);
+
+    }
+}
+
+
+// ======================================
+// VIEW CART
+// ======================================
+
+async function viewCart() {
+
+    try {
+
+        await ensureToken();
+
+        tools.textContent = "Calling view_cart...";
+
+        const response = await fetch(
+            API + "/api/cart",
+            {
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Cart loading failed");
+        }
+
+        cartDiv.replaceChildren();
+
+        if (!data.cart || data.cart.length === 0) {
+
+            cartDiv.textContent = "Your cart is empty.";
+
+            tools.textContent = "Completed: view_cart";
+
+            return;
+        }
+
+        data.cart.forEach(item => {
+
+            const div = document.createElement("div");
+
+            div.className = "item";
+
+            div.appendChild(
+                document.createTextNode(
+                    item.dish_name +
+                    " × " + item.quantity +
+                    " = ₹" + item.item_total
+                )
+            );
+
+            const remove = document.createElement("button");
+
+            remove.className = "remove-btn";
+
+            remove.textContent = "Remove";
+
+            remove.onclick = () => removeFromCart(item.dish_id);
+
+            div.appendChild(document.createElement("br"));
+
+            div.appendChild(remove);
+
+            cartDiv.appendChild(div);
+
+        });
+
+        const total = document.createElement("div");
+
+        total.className = "total";
+
+        total.textContent = "Total: ₹" + data.total_price;
+
+        cartDiv.appendChild(total);
+
+        tools.textContent = "Completed: view_cart";
+
+    } catch (error) {
+
+        cartDiv.textContent = error.message;
+
+        tools.textContent = "Error: " + error.message;
+
+    }
+}
+
+
+// ======================================
+// REMOVE ITEM FROM CART
+// ======================================
+
+async function removeFromCart(dishId) {
+
+    try {
+
+        tools.textContent = "Calling remove_from_cart...";
+
+        const response = await fetch(
+            API + "/api/cart/" +
+            encodeURIComponent(dishId),
+            {
+                method: "DELETE",
+
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Remove failed");
+        }
+
+        tools.textContent = "Completed: remove_from_cart";
+
+        addMessage("Item removed from cart.");
+
+        await viewCart();
+
+    } catch (error) {
+
+        tools.textContent = "Error: " + error.message;
+
+        addMessage("Could not remove item: " + error.message);
+
+    }
+}
+
+
+// ======================================
+// PREVIEW ORDER
+// ======================================
+
+async function previewOrder() {
+
+    try {
+
+        await ensureToken();
+
+        tools.textContent = "Calling preview_order...";
+
+        document.getElementById("orderStatus").textContent = "";
+
+        const response = await fetch(
+            API + "/api/orders/preview",
+            {
+                method: "POST",
+
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Order preview failed");
+        }
+
+        currentConfirmationId = data.confirmation_id;
+
+        const preview = document.getElementById("orderPreview");
+
+        preview.replaceChildren();
+
+        const heading = document.createElement("h3");
+
+        heading.textContent = "Order Preview";
+
+        preview.appendChild(heading);
+
+        data.items.forEach(item => {
+
+            const div = document.createElement("div");
+
+            div.className = "item";
+
+            div.textContent =
+                item.dish_name +
+                " × " + item.quantity +
+                " = ₹" + item.item_total;
+
+            preview.appendChild(div);
+
+        });
+
+        const total = document.createElement("h3");
+
+        total.textContent = "Total: ₹" + data.total_price;
+
+        preview.appendChild(total);
+
+        const confirmButton = document.createElement("button");
+
+        confirmButton.textContent = "Confirm Order";
+
+        confirmButton.onclick = placeOrder;
+
+        preview.appendChild(confirmButton);
+
+        tools.textContent = "Completed: preview_order";
+
+        document.getElementById("orderStatus").textContent =
+            "Please check your items and confirm your order.";
+
+    } catch (error) {
+
+        currentConfirmationId = "";
+
+        tools.textContent = "Error: " + error.message;
+
+        document.getElementById("orderStatus").textContent =
+            error.message;
+
+    }
+}
+
+
+// ======================================
+// PLACE ORDER
+// ======================================
+
+async function placeOrder() {
+
+    try {
+
+        if (!currentConfirmationId) {
+            throw new Error("Please preview your order first");
+        }
+
+        const preview = document.getElementById("orderPreview");
+
+        const totalMatch = preview.textContent.match(
+            /Total:\s*₹([\d.]+)/
+        );
+
+        const total = totalMatch ? Number(totalMatch[1]) : 0;
+
+        let highValue = false;
+
+        if (total > 2000) {
+
+            highValue = window.confirm(
+                "Your order exceeds ₹2000. Do you want to confirm?"
+            );
+
+            if (!highValue) {
+                return;
+            }
+
+        }
+
+        tools.textContent = "Calling place_order...";
+
+        const params = new URLSearchParams({
+            confirmation_id: currentConfirmationId,
+            confirm_high_value: String(highValue)
+        });
+
+        const response = await fetch(
+            API + "/api/orders/place?" + params.toString(),
+            {
+                method: "POST",
+
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Order placement failed");
+        }
+
+        currentOrderId = data.order_id;
+
+        currentConfirmationId = "";
+
+        tools.textContent = "Completed: place_order";
+
+        document.getElementById("orderStatus").textContent =
+            "Order placed successfully! Order ID: " +
+            data.order_id +
+            " | Total: ₹" + data.total_price +
+            " | Status: " + data.status;
+
+        preview.replaceChildren();
+
+        const trackButton = document.createElement("button");
+
+        trackButton.className = "secondary-btn";
+
+        trackButton.textContent = "Track Order";
+
+        trackButton.onclick = trackOrder;
+
+        const cancelButton = document.createElement("button");
+
+        cancelButton.className = "secondary-btn";
+
+        cancelButton.style.background = "#dc3545";
+
+        cancelButton.textContent = "Cancel Order";
+
+        cancelButton.onclick = cancelOrder;
+
+        preview.appendChild(trackButton);
+
+        preview.appendChild(cancelButton);
+
+        await viewCart();
+
+    } catch (error) {
+
+        tools.textContent = "Error: " + error.message;
+
+        document.getElementById("orderStatus").textContent =
+            error.message;
+
+    }
+}
+
+
+// ======================================
+// TRACK ORDER
+// ======================================
+
+async function trackOrder() {
+
+    try {
+
+        if (!currentOrderId) {
+            throw new Error("No order available to track");
+        }
+
+        tools.textContent = "Calling track_order...";
+
+        const response = await fetch(
+            API + "/api/orders/track/" +
+            encodeURIComponent(currentOrderId),
+            {
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Tracking failed");
+        }
+
+        tools.textContent = "Completed: track_order";
+
+        document.getElementById("orderStatus").textContent =
+            "Order ID: " + data.order_id +
+            " | Status: " + data.status +
+            " | Total: ₹" + data.total_price;
+
+    } catch (error) {
+
+        tools.textContent = "Error: " + error.message;
+
+        document.getElementById("orderStatus").textContent =
+            error.message;
+
+    }
+}
+
+
+// ======================================
+// CANCEL ORDER
+// ======================================
+
+async function cancelOrder() {
+
+    if (!currentOrderId) {
+        return;
+    }
+
+    const accepted = window.confirm(
+        "Are you sure you want to cancel this order?"
+    );
+
+    if (!accepted) {
+        return;
+    }
+
+    try {
+
+        tools.textContent = "Calling cancel_order...";
+
+        const response = await fetch(
+            API + "/api/orders/cancel/" +
+            encodeURIComponent(currentOrderId),
+            {
+                method: "POST",
+
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Order cancellation failed");
+        }
+
+        tools.textContent = "Completed: cancel_order";
+
+        document.getElementById("orderStatus").textContent =
+            "Order " + data.order_id +
+            " status: " + data.status;
+
+    } catch (error) {
+
+        tools.textContent = "Error: " + error.message;
+
+        document.getElementById("orderStatus").textContent =
+            error.message;
+
+    }
+}
+
+
+// ======================================
+// ENTER KEY SEARCH
+// ======================================
+
+document.getElementById("query").addEventListener(
+    "keydown",
+    function(event) {
+
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+
+    }
+);
+
+</script>
+
+</body>
+</html>
