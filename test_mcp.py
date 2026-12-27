@@ -1,20 +1,33 @@
+
 import asyncio
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-async def main():
-    async with streamable_http_client(
-        "http://127.0.0.1:8001/mcp"
-    ) as (read_stream, write_stream, get_session_id):
 
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
+def test_mcp_tools():
+    async def run_test():
+        async with streamable_http_client(
+            "http://127.0.0.1:8001/mcp"
+        ) as (read_stream, write_stream, get_session_id):
 
-            result = await session.list_tools()
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
 
-            print("\nMCP TOOLS:")
-            for tool in result.tools:
-                print("-", tool.name)
+                result = await session.list_tools()
 
-if __name__ == "__main__":
-    asyncio.run(main())
+                actual_tools = {tool.name for tool in result.tools}
+
+                expected_tools = {
+                    "search_restaurants",
+                    "get_menu",
+                    "add_to_cart",
+                    "view_cart",
+                    "preview_order",
+                    "place_order",
+                    "track_order",
+                    "cancel_order"
+                }
+
+                assert expected_tools.issubset(actual_tools)
+
+    asyncio.run(run_test())

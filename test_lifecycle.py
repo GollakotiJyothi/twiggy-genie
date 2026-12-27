@@ -1,33 +1,58 @@
+
 from fastapi.testclient import TestClient
 from app.main import app
 from app.orders import orders
 from datetime import datetime, timedelta, timezone
 
-c = TestClient(app)
+client = TestClient(app)
 
-a = c.post("/api/eval/token", json={
-    "diet": "veg",
-    "allergens": [],
-    "city": "Hyderabad",
-    "budget": 3000
-})
 
-token = a.json()["token"]
-headers = {"Authorization": "Bearer " + token}
+def test_order_lifecycle():
+    # Create user token
+    response = client.post(
+        "/api/eval/token",
+        json={
+            "diet": "veg",
+            "allergens": [],
+            "city": "Hyderabad",
+            "budget": 3000
+        }
+    )
 
-c.post("/api/cart/add?dish_id=D0001&quantity=1", headers=headers)
+    assert response.status_code == 200
 
-p = c.post("/api/orders/preview", headers=headers)
-r = c.post(
-    "/api/orders/place?confirmation_id=" + p.json()["confirmation_id"],
-    headers=headers
-)
+    token = response.json()["token"]
+    headers = {"Authorization": "Bearer " + token}
 
-print("Place:", r.status_code, r.text)
+    # Add item to cart
+    response = client.post(
+        "/api/cart/add?dish_id=D0001&quantity=1",
+        headers=headers
+    )
 
-if r.status_code == 200:
-    order_id = r.json()["order_id"]
+    assert response.status_code == 200
 
+    # Preview order
+    preview = client.post(
+        "/api/orders/preview",
+        headers=headers
+    )
+
+    assert preview.status_code == 200
+
+    confirmation_id = preview.json()["confirmation_id"]
+
+    # Place order
+    response = client.post(
+        "/api/orders/place?confirmation_id=" + confirmation_id,
+        headers=headers
+    )
+
+    assert response.status_code == 200
+
+    order_id = response.json()["order_id"]
+
+    # Verify all lifecycle stages
     stages = [
         ("PLACED", 0),
         ("ACCEPTED", 11),
@@ -41,9 +66,14 @@ if r.status_code == 200:
             datetime.now(timezone.utc) - timedelta(seconds=seconds)
         )
 
-        result = c.get(
+        result = client.get(
             "/api/orders/track/" + order_id,
             headers=headers
         )
 
-        print("Expected:", expected, "| Actual:", result.json().get("status"))
+        assert result.status_code == 200
+        actual = result.json()["status"]
+
+        assert actual == expected, (
+            f"Expected {expected}, but got {actual}"
+        )
