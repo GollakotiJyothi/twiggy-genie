@@ -2,7 +2,7 @@
 from app.api.auth import router as auth_router
 from app.cart import router as cart_router
 from app.orders import router as orders_router
-
+from fastapi.responses import FileResponse
 import json
 from pathlib import Path
 
@@ -60,7 +60,7 @@ dishes = get_records(load_json("dishes.json"))
 
 @app.get("/")
 def home():
-    return {"message": "Welcome to Twiggy Genie!"}
+    return FileResponse(BASE_DIR / "frontend" / "index.html")
 
 
 @app.get("/health")
