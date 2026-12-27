@@ -7,7 +7,7 @@ from mcp.client.streamable_http import streamable_http_client
 def test_mcp_tools():
     async def run_test():
         async with streamable_http_client(
-            "http://127.0.0.1:8001/mcp"
+            "http://127.0.0.1:8000/mcp/mcp"
         ) as (read_stream, write_stream, get_session_id):
 
             async with ClientSession(read_stream, write_stream) as session:

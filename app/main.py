@@ -1,22 +1,38 @@
 
-from app.api.auth import router as auth_router
-from app.cart import router as cart_router
-from app.orders import router as orders_router
-from fastapi.responses import FileResponse
-import json
+from contextlib import asynccontextmanager
 from pathlib import Path
+import json
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+
+from app.api.auth import router as auth_router
+from app.cart import router as cart_router
+from app.orders import router as orders_router
+from app.mcp.server import mcp
+
+
+# Create MCP HTTP application
+mcp_http_app = mcp.streamable_http_app()
+print("MCP HTTP APP CREATED")
+
+# Start and stop MCP session manager with FastAPI
+@asynccontextmanager
+async def lifespan(app):
+    async with mcp.session_manager.run():
+        yield
 
 
 app = FastAPI(
     title="Twiggy Genie API",
-    description="Food ordering backend",
-    version="1.0.0"
+    description="Food ordering backend with MCP",
+    version="1.0.0",
+    lifespan=lifespan
 )
 
-# CORS configuration for frontend
+
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -78,7 +94,6 @@ def get_restaurants():
 
 @app.get("/search/restaurants")
 def search_restaurants(city: str = None, cuisine: str = None):
-
     results = restaurants
 
     if city:
@@ -101,7 +116,6 @@ def search_restaurants(city: str = None, cuisine: str = None):
 
 @app.get("/restaurants/{restaurant_id}/menu")
 def get_menu(restaurant_id: str):
-
     restaurant = next(
         (r for r in restaurants if r["id"] == restaurant_id),
         None
@@ -131,7 +145,6 @@ def filter_menu(
     diet: str = "veg",
     exclude_allergens: str = ""
 ):
-
     restaurant = next(
         (r for r in restaurants if r["id"] == restaurant_id),
         None
@@ -193,3 +206,7 @@ def filter_menu(
 app.include_router(auth_router, prefix="/api")
 app.include_router(cart_router, prefix="/api")
 app.include_router(orders_router, prefix="/api")
+
+
+# Mount MCP Streamable HTTP endpoint
+app.mount("/mcp", mcp_http_app)
