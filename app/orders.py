@@ -35,7 +35,6 @@ def preview_order(token: str = Depends(get_current_token)):
         if dish is None:
             continue
 
-        # Check whether restaurant is open
         restaurant = next(
             (r for r in restaurants if r["id"] == dish["restaurant_id"]),
             None
@@ -129,7 +128,6 @@ def place_order(
             status_code=400,
             detail="Order exceeds ₹2000. Please confirm again."
         )
-        
 
     # Check restaurant status again before placing order
     for item in confirmation["items"]:
@@ -161,7 +159,7 @@ def place_order(
         "token": token,
         "total_price": confirmation["total_price"],
         "items": confirmation["items"],
-        "status": "Confirmed",
+        "status": "PLACED",
         "created_at": datetime.now(timezone.utc)
     }
 
@@ -172,7 +170,7 @@ def place_order(
         "message": "Order placed successfully",
         "order_id": order_id,
         "total_price": confirmation["total_price"],
-        "status": "Confirmed"
+        "status": "PLACED"
     }
 
 
@@ -194,6 +192,28 @@ def track_order(
             status_code=403,
             detail="You cannot track this order"
         )
+
+    # Automatic time-based order lifecycle simulator
+    if order["status"] != "Cancelled":
+
+        elapsed = (
+            datetime.now(timezone.utc) - order["created_at"]
+        ).total_seconds()
+
+        if elapsed < 10:
+            order["status"] = "PLACED"
+
+        elif elapsed < 20:
+            order["status"] = "ACCEPTED"
+
+        elif elapsed < 30:
+            order["status"] = "PREPARING"
+
+        elif elapsed < 40:
+            order["status"] = "OUT_FOR_DELIVERY"
+
+        else:
+            order["status"] = "DELIVERED"
 
     return {
         "order_id": order_id,
