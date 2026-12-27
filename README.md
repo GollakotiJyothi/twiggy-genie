@@ -1,11 +1,10 @@
-
 # 🍔 Twiggy Genie
 
 **AI-Powered Food Ordering Assistant using Model Context Protocol (MCP)**
 
 ## 1. Project Overview
 
-Twiggy Genie is a food ordering application designed to simplify the restaurant discovery and food ordering process.
+Twiggy Genie is a food ordering application designed to simplify restaurant discovery and food ordering.
 
 It allows users to search restaurants, explore menus, apply food preferences, manage shopping carts, preview orders, place orders, and track order status.
 
@@ -36,6 +35,7 @@ The project includes a food-ordering dataset containing:
 - 3,000 dishes.
 - Restaurant and dish information across multiple Indian cities.
 - Different cuisines and food preferences.
+- CSV and JSON dataset files.
 
 ## 4. Technologies Used
 
@@ -47,7 +47,8 @@ The project includes a food-ordering dataset containing:
 | HTML | Frontend structure |
 | CSS | Frontend styling |
 | JavaScript | Frontend functionality |
-| JSON | Dataset and data storage |
+| JSON and CSV | Dataset storage |
+| Pytest | Automated testing |
 | Git & GitHub | Version control |
 | Render | Application deployment |
 
@@ -95,7 +96,7 @@ twiggy-genie/
 
 - Python 3.13 or compatible version.
 - Git.
-- A code editor such as Visual Studio Code.
+- Visual Studio Code or another code editor.
 
 ### Step 1: Clone the Repository
 
@@ -125,6 +126,12 @@ venv\Scripts\activate
 
 ```bash
 pip install -r requirements.txt
+```
+
+For automated testing, install Pytest if it is not already installed:
+
+```bash
+pip install pytest
 ```
 
 ### Step 5: Start the FastAPI Backend
@@ -231,7 +238,7 @@ Delivered orders cannot be cancelled.
 
 ## 10. Testing
 
-The following application features were tested:
+The following application features were tested successfully:
 
 | Test Case | Result |
 |---|---|
@@ -248,6 +255,35 @@ The following application features were tested:
 | Diet preference restriction | Passed |
 | Budget validation | Passed |
 | High-value order confirmation | Passed |
+| MCP server connection | Passed |
+| Availability of all 8 MCP tools | Passed |
+
+### Automated Testing with Pytest
+
+Automated tests were implemented using Pytest.
+
+Run the tests using:
+
+```bash
+python -m pytest -v
+```
+
+**Latest verified test result: 2 Passed**
+
+| Automated Test | Result |
+|---|---|
+| Order lifecycle test (`test_lifecycle.py`) | Passed |
+| MCP tools test (`test_mcp.py`) | Passed |
+
+The order lifecycle test verifies:
+
+- PLACED
+- ACCEPTED
+- PREPARING
+- OUT_FOR_DELIVERY
+- DELIVERED
+
+The MCP test verifies the connection to the MCP server and availability of all eight tools.
 
 ### Live Application Testing
 
@@ -258,14 +294,6 @@ The deployed application was tested with the following workflow:
 - Successfully placed an order worth ₹286.
 - Tracked the order through its delivery lifecycle.
 - Verified that cancellation was rejected after delivery.
-
-### Run MCP Connection Test
-
-```bash
-python test_mcp.py
-```
-
-This test checks MCP server connectivity and lists the available tools.
 
 ## 11. Live Deployment
 
@@ -290,4 +318,4 @@ https://github.com/GollakotiJyothi/twiggy-genie
 
 Twiggy Genie demonstrates how modern backend APIs and Model Context Protocol can be used to organize food discovery and ordering workflows.
 
-The project focuses on authentication, food preference validation, cart management, order confirmation, and order tracking.
+The project focuses on authentication, food preference validation, cart management, order confirmation, MCP tool integration, and order tracking.
