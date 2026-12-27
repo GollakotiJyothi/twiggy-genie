@@ -26,6 +26,7 @@ The application uses **FastAPI** for backend APIs, **MCP (Model Context Protocol
 - Prevent cancellation of delivered orders.
 - Token-based user authentication.
 - Display tool activity in the frontend.
+- Expose food-ordering operations through eight MCP tools.
 
 ## 3. Dataset
 
@@ -36,6 +37,7 @@ The project includes a food-ordering dataset containing:
 - Restaurant and dish information across multiple Indian cities.
 - Different cuisines and food preferences.
 - CSV and JSON dataset files.
+- 40 sample user intents.
 
 ## 4. Technologies Used
 
@@ -44,6 +46,7 @@ The project includes a food-ordering dataset containing:
 | Python | Backend development |
 | FastAPI | REST API development |
 | MCP | Food-ordering tool integration |
+| Pydantic | Data validation |
 | HTML | Frontend structure |
 | CSS | Frontend styling |
 | JavaScript | Frontend functionality |
@@ -84,6 +87,12 @@ twiggy-genie/
 │
 ├── test_lifecycle.py
 ├── test_mcp.py
+├── test_mcp_order.py
+├── test_mcp_security.py
+├── test_render_mcp.py
+├── eval.py
+│
+├── ARCHITECTURE.md
 ├── requirements.txt
 ├── .python-version
 ├── .gitignore
@@ -134,7 +143,7 @@ For automated testing, install Pytest if it is not already installed:
 pip install pytest
 ```
 
-### Step 5: Start the FastAPI Backend
+### Step 5: Start the FastAPI Application
 
 ```bash
 uvicorn app.main:app --reload
@@ -148,46 +157,42 @@ API Documentation:
 
 http://127.0.0.1:8000/docs
 
-### Step 6: Start the MCP Server
-
-Open another terminal, activate the virtual environment, and run:
-
-```bash
-python -m app.mcp.server
-```
-
-MCP Server URL:
-
-http://127.0.0.1:8001/mcp
-
-### Step 7: Open the Frontend
-
-The FastAPI application serves the frontend at:
+Frontend:
 
 http://127.0.0.1:8000/
 
-Alternatively, open another terminal and run:
+### Step 6: Access the MCP Server
 
-```bash
-python -m http.server 5500 --directory frontend
+The MCP server is integrated into the FastAPI application and exposed through a mounted Streamable HTTP endpoint.
+
+Local MCP endpoint:
+
+```text
+http://127.0.0.1:8000/mcp/mcp
 ```
 
-Then open:
+The MCP server runs as part of the FastAPI application. A separate MCP server process is not required for the integrated setup.
 
-http://127.0.0.1:5500
+### Step 7: Run the Frontend
+
+The FastAPI application serves the frontend automatically at:
+
+http://127.0.0.1:8000/
 
 ## 7. MCP Tools
 
 The project provides eight food-ordering tools:
 
-1. `search_restaurants` – Search for restaurants.
+1. `search_restaurants` – Search for restaurants by city and cuisine.
 2. `get_menu` – Retrieve restaurant menus.
-3. `add_to_cart` – Add dishes to the cart.
+3. `add_to_cart` – Add dishes to the authenticated user's cart.
 4. `view_cart` – View cart items and totals.
 5. `preview_order` – Preview an order before confirmation.
-6. `place_order` – Place a confirmed order.
+6. `place_order` – Place an order using a valid confirmation ID.
 7. `track_order` – Track order status.
 8. `cancel_order` – Cancel eligible orders.
+
+The MCP server uses Streamable HTTP transport and validates user tokens for authenticated commerce operations.
 
 ## 8. Authentication and Security
 
@@ -195,11 +200,13 @@ The application uses token-based authentication.
 
 - Protected API requests require a valid Bearer token.
 - User profiles contain food preferences, allergens, city, and budget.
-- Dish selection is validated against the user's diet preference.
+- Dish selection is validated against the user's dietary preference.
 - Allergen restrictions are checked before adding dishes.
 - Cart totals are validated against the user's budget.
 - Orders above ₹2,000 require additional confirmation.
 - Delivered orders cannot be cancelled.
+- MCP restaurant and dish responses use approved field allowlists.
+- MCP transport security enables DNS rebinding protection with configured host and origin allowlists.
 
 ## 9. Order Workflow
 
@@ -236,9 +243,9 @@ DELIVERED
 
 Delivered orders cannot be cancelled.
 
-## 10. Testing
+## 10. Testing and Evaluation
 
-The following application features were tested successfully:
+The following application features were tested:
 
 | Test Case | Result |
 |---|---|
@@ -268,12 +275,15 @@ Run the tests using:
 python -m pytest -v
 ```
 
-**Latest verified test result: 2 Passed**
+**Latest verified result: 5 tests passed.**
 
 | Automated Test | Result |
 |---|---|
-| Order lifecycle test (`test_lifecycle.py`) | Passed |
-| MCP tools test (`test_mcp.py`) | Passed |
+| Order lifecycle (`test_lifecycle.py`) | Passed |
+| MCP tool availability (`test_mcp.py`) | Passed |
+| MCP order workflow (`test_mcp_order.py`) | Passed |
+| Restaurant output filtering (`test_mcp_security.py`) | Passed |
+| Menu output filtering (`test_mcp_security.py`) | Passed |
 
 The order lifecycle test verifies:
 
@@ -283,7 +293,52 @@ The order lifecycle test verifies:
 - OUT_FOR_DELIVERY
 - DELIVERED
 
-The MCP test verifies the connection to the MCP server and availability of all eight tools.
+The MCP tests verify tool availability, order workflow, and approved output fields.
+
+### MCP Evaluation Script
+
+The project includes a reproducible evaluation script:
+
+```bash
+python eval.py
+```
+
+Latest verified evaluation result:
+
+| Evaluation Metric | Result |
+|---|---:|
+| Total checks | 6 |
+| Passed | 6 |
+| Failed | 0 |
+| Pass rate | 100% |
+
+The six checks cover:
+
+1. Availability of all eight MCP tools.
+2. Restaurant search.
+3. Restaurant menu retrieval.
+4. Valid vegetarian dish addition.
+5. Allergen protection.
+6. Authenticated cart retrieval.
+
+The 100% pass rate applies only to these six selected evaluation checks, not to all possible user intents or hidden evaluation tests.
+
+### Remote MCP Testing
+
+The deployed MCP endpoint was tested using an MCP client.
+
+Remote MCP endpoint:
+
+```text
+https://twiggy-genie-3tum.onrender.com/mcp/mcp
+```
+
+Verified results:
+
+- Remote MCP connection successful.
+- All eight MCP tools available.
+- Restaurant search successful.
+- Remote MCP test passed.
 
 ### Live Application Testing
 
@@ -305,17 +360,29 @@ https://twiggy-genie-3tum.onrender.com/
 
 https://github.com/GollakotiJyothi/twiggy-genie
 
-## 12. Future Enhancements
+**Health Endpoint:**
 
-- Improve natural-language food ordering.
-- Add real-time order tracking.
-- Integrate restaurant distance and delivery-time calculations.
-- Improve multi-turn conversational ordering.
-- Add persistent user and order storage.
-- Expand automated end-to-end evaluation.
+https://twiggy-genie-3tum.onrender.com/health
+
+**Remote MCP Endpoint:**
+
+https://twiggy-genie-3tum.onrender.com/mcp/mcp
+
+## 12. Current Limitations and Future Enhancements
+
+- Integrate a full LLM-based conversational agent.
+- Improve multi-turn natural-language food ordering.
+- Add conversational clarification and confirmation flows.
+- Strengthen prompt-injection protection for untrusted menu data.
+- Expand evaluation coverage across all 40 sample intents.
+- Add persistent database storage for users, carts, and orders.
+- Integrate real-time order tracking.
+- Improve restaurant distance and delivery-time calculations.
+
+**Implementation note:** User profiles, tokens, carts, and orders currently use in-memory storage. Order status progression is simulated. A full LLM-based conversational agent is not yet integrated.
 
 ## 13. Project Goal
 
 Twiggy Genie demonstrates how modern backend APIs and Model Context Protocol can be used to organize food discovery and ordering workflows.
 
-The project focuses on authentication, food preference validation, cart management, order confirmation, MCP tool integration, and order tracking.
+The project focuses on authentication, food preference validation, cart management, order confirmation, MCP tool integration, security checks, and order tracking.
